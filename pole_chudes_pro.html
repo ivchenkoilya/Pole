@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Поле Чудес PRO</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+body {
+  font-family: Arial;
+  background: radial-gradient(circle, #1a1a1a, #000);
+  color: white;
+  text-align: center;
+  margin: 0;
+}
+
+.card {
+  background: rgba(255,255,255,0.05);
+  border-radius: 20px;
+  padding: 20px;
+  margin: 15px;
+}
+
+.word {
+  font-size: 32px;
+  letter-spacing: 10px;
+  margin: 20px;
+}
+
+button {
+  padding: 12px 18px;
+  margin: 5px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(45deg, #ff00cc, #3333ff);
+  color: white;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+input {
+  font-size: 18px;
+  padding: 8px;
+  border-radius: 10px;
+  border: none;
+  text-align: center;
+}
+
+.wheel {
+  font-size: 40px;
+  margin: 20px;
+  transition: transform 1s;
+}
+
+.modal {
+  position: fixed;
+  bottom: -100%;
+  left: 0;
+  width: 100%;
+  background: #111;
+  border-radius: 20px 20px 0 0;
+  padding: 20px;
+  transition: 0.4s;
+}
+
+.modal.show {
+  bottom: 0;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🎰 Поле Чудес PRO</h2>
+
+<div class="card">
+  <p id="question"></p>
+
+  <div>
+    Режим:
+    <button onclick="setMode('normal')">Классика</button>
+    <button onclick="setMode('risk')">🔥 Риск</button>
+  </div>
+
+  <div class="word" id="word"></div>
+
+  <div class="wheel" id="wheel">🎡</div>
+  <div>Очки за ход: <span id="points">0</span></div>
+
+  <button onclick="spin()">🎡 Крутить</button>
+
+  <div style="margin-top:10px;">
+    <input id="fullword" placeholder="Угадать слово полностью">
+    <button onclick="guessWord()">🧠 Угадать</button>
+  </div>
+
+  <div style="margin-top:10px;">💰 Очки: <span id="score">0</span></div>
+</div>
+
+<div class="modal" id="modal">
+  <h3>Введи букву</h3>
+  <input id="letter" maxlength="1">
+  <br><br>
+  <button onclick="guess()">Отправить</button>
+  <button onclick="closeModal()">Закрыть</button>
+</div>
+
+<script>
+const WORD = "голдмайнбир";
+let opened = Array(WORD.length).fill("_");
+
+let score = 0;
+let currentPoints = 0;
+let mode = "normal";
+
+document.getElementById("question").innerText =
+"какой антидепрессант помогает Илюше от депрессии.Этот препарат продаётся почти везде и на него не нужно назначение врача.Этот препарат появился в 2005 году и пользуется популярностью у многих (нищих) людей.";
+
+function render(){
+  document.getElementById("word").innerText = opened.join(" ");
+  document.getElementById("score").innerText = score;
+}
+
+function setMode(m){
+  mode = m;
+  alert("Режим: " + m);
+}
+
+function spin(){
+  let deg = Math.random()*3600;
+  document.getElementById("wheel").style.transform = `rotate(${deg}deg)`;
+
+  const variants = [100,200,300,500,0,"BANKRUPT"];
+  currentPoints = variants[Math.floor(Math.random()*variants.length)];
+
+  setTimeout(()=>{
+    if(currentPoints==="BANKRUPT"){
+      score=0;
+      render();
+      alert("💀 Банкрот");
+      return;
+    }
+
+    if(currentPoints===0){
+      alert("❌ Пропуск хода");
+      return;
+    }
+
+    document.getElementById("points").innerText = currentPoints;
+    openModal();
+  },1000);
+}
+
+function openModal(){
+  document.getElementById("modal").classList.add("show");
+}
+
+function closeModal(){
+  document.getElementById("modal").classList.remove("show");
+}
+
+function guess(){
+  let letter = document.getElementById("letter").value.toLowerCase();
+  document.getElementById("letter").value = "";
+  closeModal();
+
+  let found=false;
+  let count=0;
+
+  for(let i=0;i<WORD.length;i++){
+    if(WORD[i]===letter && opened[i]==="_"){
+      opened[i]=letter;
+      found=true;
+      count++;
+    }
+  }
+
+  if(found){
+    let earned = currentPoints * count;
+
+    if(mode==="risk"){
+      if(Math.random()<0.5){
+        earned *= 2;
+        alert("🔥 УДВОЕНИЕ!");
+      } else {
+        earned = 0;
+        alert("💣 ПРОИГРАЛ РИСК");
+      }
+    }
+
+    score += earned;
+  } else {
+    alert("❌ Нет такой буквы");
+  }
+
+  render();
+
+  if(!opened.includes("_")){
+    setTimeout(()=>alert("🎉 Победа!"),300);
+  }
+}
+
+function guessWord(){
+  let val = document.getElementById("fullword").value.toLowerCase();
+
+  if(val===WORD){
+    score += 1000;
+    opened = WORD.split("");
+    render();
+    alert("🏆 Ты угадал слово!");
+  } else {
+    score = 0;
+    render();
+    alert("💀 Неверно, очки сгорели");
+  }
+}
+
+render();
+
+if(window.Telegram.WebApp){
+  Telegram.WebApp.expand();
+}
+</script>
+
+</body>
+</html>
